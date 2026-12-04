@@ -7,6 +7,17 @@ import {validateEnquiry} from "./fotopolis-studio13-public.mjs";
 const formName="fotopolis-studio9-anfrage";
 const acceptedConsent=new Set(["ja","on","true","1"]);
 
+// Existing notes column carries supplementary enquiry fields without a schema migration.
+export function studio19Notes(data){
+ const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
+ const wishes=(Array.isArray(data.wunsch)?data.wunsch:[data.wunsch])
+   .map(v=>clean(v,100)).filter(Boolean).join(", ").slice(0,320);
+ const detail=clean(data.details||data.notiz,800);
+ const lines=[["Anlass",clean(data.anlass,80)],["Tageszeit",clean(data.tageszeit,40)],
+   ["Gäste",clean(data.gaeste,10)],["Kontaktweg",clean(data.kontaktweg,80)],
+   ["Extras",wishes]].filter(([,v])=>v).map(([k,v])=>k+": "+v);
+ return [detail,...lines].filter(Boolean).join("\n").slice(0,1500);
+}
 export function normalizeVerifiedForm(data){
  if(!data||typeof data!=="object"||Array.isArray(data))return null;
  const declared=data["form-name"]||data.form_name||"";
@@ -19,7 +30,7 @@ export function normalizeVerifiedForm(data){
     !acceptedConsent.has(data.datenschutz_ok.trim().toLowerCase()))return null;
  const payload={
    requestKey:data.fp_request_key,
-   source:"website",
+   source:data.fp_request_source==="product"?"product":"website",
    fullName:data.name,
    email:data.email,
    phone:data.telefon||"",
@@ -27,7 +38,7 @@ export function normalizeVerifiedForm(data){
    eventDate:data.datum||null,
    eventLocation:data.ort||"",
    templateId:data.vorlage||null,
-   notes:data.details||data.notiz||"",
+   notes:studio19Notes(data),
    consentConfirmed:true,
    website:data.website||""
  };
