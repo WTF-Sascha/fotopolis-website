@@ -149,3 +149,6 @@ display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
  #dashboard-app .topbar .crumbs{font-size:10px;letter-spacing:0}
  #dashboard-app .topbar .crumbs strong{font-size:10px}
 }
+
+/* Studio 19: search must suppress records even when their grid display is set. */
+.cc-record[hidden]{display:none!important}
