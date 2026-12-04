@@ -5,6 +5,7 @@ const labels={hero_note:"Startseite · Hinweis",contact_note:"Kontaktseite · Hi
 const stages={unbearbeitet:"Unbearbeitet",in_pruefung:"In Prüfung",freigegeben:"Freigegeben"};
 const statuses={neu:"Neu",in_pruefung:"In Prüfung",angebot:"Angebot erstellt",
  abgeschlossen:"Abgeschlossen",abgesagt:"Abgesagt"};
+const productLabel=v=>({Fotospiegel:"Foto-Spiegel",Fotowohnwagen:"Foto-Wohnwagen"}[v]||v);
 const date=v=>v?new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(v)):"–";
 function el(tag,text,className){
  const item=document.createElement(tag);
@@ -87,10 +88,13 @@ export function setupCommandCenter({getToken,role}){
   const p=panel("eventanfragen");if(!p)return;
   const toolbar=el("div",null,"cc-controls");
   const productFilter=select(toolbar,"Produkt",[["all","Alle Produkte"],
-    ["Fotobox","Fotobox"],["Fotospiegel","Fotospiegel"],["Fotowohnwagen","Fotowohnwagen"],["Noch offen","Noch offen"]]);
+    ["Fotobox","Fotobox"],["Fotospiegel","Foto-Spiegel"],["Fotowohnwagen","Foto-Wohnwagen"],["Noch offen","Noch offen"]]);
   const statusFilter=select(toolbar,"Status",[["all","Alle Status"],...Object.entries(statuses)]);
   const startDate=field(toolbar,"Wunschtermin ab","input",{type:"date"});
   const endDate=field(toolbar,"Wunschtermin bis","input",{type:"date"});
+  const search=field(toolbar,"Anfrage suchen (geladene Ergebnisse)","input",{type:"search",placeholder:"Name, Referenz, E-Mail, Ort"});
+  const filterRows=()=>{const q=search.value.trim().toLocaleLowerCase("de");for(const row of p.holder.querySelectorAll(".cc-record"))row.hidden=!!q&&!row.textContent.toLocaleLowerCase("de").includes(q);};
+  search.addEventListener("input",filterRows);
   button(toolbar,"Anfragen aktualisieren",draw);
   p.holder.append(toolbar);
   for(const control of [productFilter,statusFilter,startDate,endDate])
@@ -105,7 +109,7 @@ export function setupCommandCenter({getToken,role}){
       ". Netlify Forms ist die verbindliche Eingangsquelle; diese Übersicht ersetzt keinen Quellenabgleich.");
     for(const r of data.rows||[]){
      const row=el("article",null,"cc-record");
-     row.append(el("strong",r.full_name+" · "+r.product+" · "+(r.event_date||"Termin offen")));
+     row.append(el("strong",r.full_name+" · "+productLabel(r.product)+" · "+(r.event_date||"Termin offen")));
      row.append(el("small",date(r.created_at)+" · "+r.source+" · "+(r.template_id||"ohne Vorlage")));
      if(r.request_key)row.append(el("small","Netlify-Formularreferenz: "+r.request_key));
      row.append(el("p","Kontakt: "+r.email+(r.phone?" · "+r.phone:"")));
@@ -125,7 +129,7 @@ export function setupCommandCenter({getToken,role}){
      });
      list.append(row);
     }
-    p.holder.append(list);
+    p.holder.append(list);filterRows();
    }catch(e){setStatus(p,e.message,true)}
   }
   await draw();
