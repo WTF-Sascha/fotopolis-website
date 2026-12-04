@@ -15,7 +15,9 @@ try{
     return {
       pageTitle:document.title,
       manifest,link:manifestLink?.href,
-      hero:document.querySelector(".v45-hero img")?.getAttribute("src"),
+      heroText:document.querySelector("#start.fp17-welcome-hero")?.innerText||"",
+      heroDecorative:!!document.querySelector("#start.fp17-welcome-hero .fp17-welcome-atmosphere") &&
+        document.querySelector("#start.fp17-welcome-hero").querySelectorAll('a[href],button,[role="button"],img,picture,video').length===0,
       count:document.querySelectorAll(".v4-product-card").length,
       railControls:document.querySelectorAll(".v4-rail-controls").length,
       galleryTeasers:document.querySelectorAll("#design-teaser-title").length,
@@ -27,7 +29,8 @@ try{
   check(facts.manifest?.icons?.some(i=>i.sizes==="192x192"),"192px icon");
   check(facts.manifest?.icons?.some(i=>i.sizes==="512x512"),"512px icon");
   check(facts.count===3&&facts.railControls===0,"Three products and no redundant button row");
-  check(facts.galleryTeasers===1&&facts.hero?.includes("fotospiegel-hero"),"Premium product hero and gallery teaser");
+  check(facts.galleryTeasers===1&&facts.heroDecorative&&facts.heroText.includes("WILLKOMMEN BEI FOTOPOLIS"),
+    "Approved product-neutral welcome hero and gallery teaser");
   check(facts.pwaUpdater,"On-open app update included");
   const worker=await page.evaluate(async()=>{
     const reg=await Promise.race([
@@ -47,11 +50,12 @@ try{
   check(regUrl.endsWith("/service-worker.js"),"Worker update check successful");
   await context.setOffline(true);
   await page.goto(base,{waitUntil:"domcontentloaded",timeout:15000});
-  check((await page.locator("#hero-title").textContent()).includes("Momente"),"Offline app shell opens latest homepage");
+  check((await page.locator("#start.fp17-welcome-hero").innerText()).includes("WILLKOMMEN BEI FOTOPOLIS"),
+    "Offline app shell opens approved welcome homepage");
   await context.setOffline(false);
   await page.goto(new URL("designvorlagen/",base).toString(),{waitUntil:"networkidle",timeout:45000});
-  await page.waitForFunction(()=>document.querySelectorAll("[data-gallery-grid] .gl-card").length===32);
-  check(await page.locator("[data-gallery-grid] .gl-card").count()===32,"All 32 designs survive app update");
+  await page.waitForFunction(()=>document.querySelectorAll("[data-gallery-grid] .gl-card").length===44);
+  check(await page.locator("[data-gallery-grid] .gl-card").count()===44,"All 44 designs survive app update");
   console.log("PASS: "+checks+" PWA install, update, offline and duplicate navigation assertions.");
   await context.close();
 }finally{

@@ -1,0 +1,75 @@
+name: FOTOPOLIS Studio 19 - Customer experience QA
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/apply-studio19-customer.py'
+      - 'scripts/studio19-customer-browser-qa.mjs'
+      - '.github/workflows/studio19-customer-qa.yml'
+      - 'netlify.toml'
+      - 'netlify/functions/fotopolis-studio14-form-events.mjs'
+      - 'concepts/premium-v2/studio13-enquiry-mirror.js'
+      - 'concepts/premium-v2/admin/dashboard/command-center-app.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  customer-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing build dependencies
+        run: |
+          npm install --no-audit --no-fund
+          python -m pip install --disable-pip-version-check "Pillow>=10,<12"
+      - name: Check source syntax and existing regression contracts
+        run: |
+          python -m py_compile scripts/apply-studio19-customer.py
+          node --check scripts/studio19-customer-browser-qa.mjs
+          python3 scripts/build-premium-preview.py
+          node scripts/visual-release-qa.mjs
+          python3 scripts/harden-studio13.py
+          python3 scripts/apply-studio13-unified-brand.py
+          npm run build:auth
+          node scripts/studio13-private-qa.mjs
+          node scripts/studio13-contract-qa.mjs
+          node scripts/studio14-print-admin-qa.mjs
+          node scripts/studio14-form-event-qa.mjs
+          node scripts/studio15-one-app-qa.mjs
+          node scripts/staging-secure-qa.mjs
+          python3 scripts/apply-studio18-ci21.py
+          node scripts/studio18-ci21-qa.mjs
+          node scripts/studio18-6-contrast-qa.mjs
+          python3 scripts/studio18-2-print-technical-qa.py
+          node scripts/studio18-2-build-provenance.mjs
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Before and after customer-layer screenshots and browser QA
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory preview-build > /tmp/studio19-local.log 2>&1 &
+          SITE_BASE_URL=http://127.0.0.1:8765 node scripts/studio19-customer-browser-qa.mjs before
+          python3 scripts/apply-studio19-customer.py
+          node --check preview-build/contact-flow.js
+          node --check preview-build/product-enquiry-v6.js
+          node --check preview-build/service-worker.js
+          SITE_BASE_URL=http://127.0.0.1:8765 node scripts/studio19-customer-browser-qa.mjs after
+      - name: Archive quality evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio19-customer-quality-${{ github.run_number }}
+          path: |
+            studio19-qa/
+            preview-build/studio19-release.json
+            preview-build/qa/studio18-2-print-technical-matrix.json
+          if-no-files-found: warn
+          retention-days: 14
