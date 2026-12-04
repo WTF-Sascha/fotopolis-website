@@ -34,17 +34,20 @@ try{
       await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));
     });
     const home=await page.evaluate(()=>{
-      const hero=document.querySelector(".v45-hero .v4-hero-visual img");
+      const hero=document.querySelector("#start.fp17-welcome-hero");
       const cards=[...document.querySelectorAll(".v4-product-card")];
       const images=cards.map(c=>c.querySelector("img"));
+      const mirror=cards.find(c=>c.id==="fotospiegel")?.querySelector("img");
       return {
-        heroWidth:hero?.naturalWidth??0,
-        heroSrc:hero?.getAttribute("src")??"",
-        heroFit:hero?getComputedStyle(hero).objectFit:"",
-        heroVisualPosition:document.querySelector(".v45-hero .v4-hero-visual")?getComputedStyle(document.querySelector(".v45-hero .v4-hero-visual")).position:"",
-        originalKicker:document.querySelector(".v45-hero .v4-hero-kicker")?.textContent??"",
-        heroBounds:hero?{w:hero.getBoundingClientRect().width,h:hero.getBoundingClientRect().height}:null,
-        heroSectionHeight:document.querySelector(".v45-hero")?.getBoundingClientRect().height??0,
+        heroPresent:!!hero,
+        heroText:hero?.textContent??"",
+        heroHeading:hero?.querySelector("#hero-title")?.textContent??"",
+        heroAtmosphere:!!hero?.querySelector(".fp17-welcome-atmosphere"),
+        heroLinks:hero?.querySelectorAll("a[href]").length??-1,
+        heroProductImage:!!hero?.querySelector('img[src*="fotospiegel"],img[src*="fotobox"],img[src*="fotowohnwagen"]'),
+        heroSectionHeight:hero?.getBoundingClientRect().height??0,
+        mirrorSrc:mirror?.getAttribute("src")??"",
+        mirrorWidth:mirror?.naturalWidth??0,
         cards:cards.map(c=>c.id),
         productPhotoWidths:images.map(i=>i?.naturalWidth??0),
         broken:images.filter(i=>!i||!i.complete||!i.naturalWidth).map(i=>i?.src),
@@ -54,10 +57,11 @@ try{
         overflow:document.documentElement.scrollWidth>innerWidth+2,
       };
     });
-    ok(home.heroWidth>200,"Hero image missing at "+width);
-    ok(home.heroSrc.includes("fotospiegel-hero-lossless.webp")&&home.heroFit==="contain","Flagship Foto Mirror not fully visible at "+width);
-    ok(home.heroVisualPosition==="absolute"&&home.originalKicker.includes("PREMIUM FOTOERLEBNISSE"),"Original background hero not restored at "+width);
-    ok((home.heroBounds?.h??0)>240&&home.heroSectionHeight<850,"Hero scale or excess vertical whitespace at "+width);
+    ok(home.heroPresent&&home.heroAtmosphere&&home.heroHeading.trim().length>0,"Approved welcome hero missing at "+width);
+    ok(home.heroText.includes("WILLKOMMEN BEI FOTOPOLIS"),"Welcome message missing at "+width);
+    ok(home.heroLinks===0&&!home.heroProductImage&&!/fotospiegel|mirror|fotobox|fotowohnwagen/i.test(home.heroText),"Product promotion in welcome hero at "+width);
+    ok(home.heroSectionHeight>240&&home.heroSectionHeight<850,"Hero scale or excess vertical whitespace at "+width);
+    ok(home.mirrorSrc.includes("fotospiegel-hero-lossless.webp")&&home.mirrorWidth>200,"Approved mirror card image not loaded at "+width);
     ok(home.cards.join(",")==="fotobox,fotospiegel,fotowohnwagen","Products reordered at "+width);
     ok(home.productPhotoWidths.every(x=>x>200),"One or more product images not loaded at "+width);
     ok(home.isPhotoFirst&&!home.fullCatalogOnHome,"Gallery displaced photo-first home at "+width);
@@ -97,13 +101,13 @@ try{
 
     response=await page.goto(serverUrl("designvorlagen/"),{waitUntil:"networkidle",timeout:45000});
     ok(response?.status()===200,"Design route HTTP error at "+width);
-    await page.waitForFunction(()=>document.querySelectorAll("[data-gallery-grid] .gl-card").length===32,{timeout:20000});
-    ok(await page.locator("[data-gallery-grid] .gl-card").count()===32,"32 cards not rendered at "+width);
+    await page.waitForFunction(()=>document.querySelectorAll("[data-gallery-grid] .gl-card").length===44,{timeout:20000});
+    ok(await page.locator("[data-gallery-grid] .gl-card").count()===44,"44 cards not rendered at "+width);
     ok(!(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)),"Design gallery overflow at "+width);
     await page.screenshot({path:output+"/designgallery-"+width+".png",fullPage:true,animations:"disabled"});
     await page.locator('[data-gallery-category="hochzeit"]').click();
     const filtered=await page.locator("[data-gallery-grid] .gl-card").count();
-    ok(filtered>0&&filtered<32,"Wedding filter failed at "+width);
+    ok(filtered>0&&filtered<44,"Wedding filter failed at "+width);
     await page.locator(".gl-preview").first().click();
     ok(await page.locator("[data-gallery-modal]").isVisible(),"Template detail did not open at "+width);
     const link=await page.locator("[data-modal-link]").getAttribute("href");
@@ -117,7 +121,7 @@ try{
     ok(errors.length===0,"Browser errors at "+width+": "+JSON.stringify(errors));
     await page.close();
   }
-  console.log("PASS: "+total+" cross-device checks for 3 product photos, studio home, 32 templates, filtering, modal, enquiry, routes and overflow.");
+  console.log("PASS: "+total+" cross-device checks for 3 product photos, studio home, 44 templates, filtering, modal, enquiry, routes and overflow.");
 }finally{
   await browser.close();
 }
