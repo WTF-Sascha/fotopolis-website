@@ -56,11 +56,16 @@ assert.doesNotMatch(legal,/Angaben in Vorbereitung|bisherige Website/i);checks++
 assert.match(privacy,/Verantwortliche Stelle/);checks++;
 assert.match(privacy,/Kontaktaufnahme und Eventanfragen/);checks++;
 assert.doesNotMatch(privacy,/Angaben in Vorbereitung|bisherige Website/i);checks++;
-const hero=home.split('<section class="v4-hero v45-hero"',2)[1]?.split("</section>",1)[0]||"";
-assert.match(hero,/<img\b[^>]*fotospiegel-hero-lossless\.webp/i,"Approved Photo Mirror flagship hero must be present");checks++;
-assert.match(hero,/FOTOPOLIS · PREMIUM FOTOERLEBNISSE/i,"Original hero heading must be preserved");checks++;
-assert.doesNotMatch(hero,/mirror-hero-link/i,"Standalone photo Mirror CTA must not appear");checks++;
-assert.doesNotMatch(hero,/<img\b[^>]*fotobox-event-1672\.webp/i,"The old Fotobox photo must not remain in the hero");checks++;
+// Approved Studio 17 welcome-only hero; product imagery belongs to its own card.
+const hero=home.split('<section class="v4-hero v45-hero fp17-welcome-hero"',2)[1]?.split("</section>",1)[0]||"";
+assert.ok(hero,"Approved welcome hero missing");checks++;
+assert.match(hero,/WILLKOMMEN BEI FOTOPOLIS/i,"Welcome copy missing");checks++;
+assert.match(hero,/id="hero-title"/,"Accessible hero heading missing");checks++;
+assert.match(hero,/fp17-welcome-atmosphere/,"Approved welcome atmosphere missing");checks++;
+assert.doesNotMatch(hero,/<a\b|href=|fotospiegel|mirror|fotobox-event/i,"Product promotion must not appear in welcome hero");checks++;
+const mirrorCard=home.match(/<a\b[^>]*class="v4-product-card"[^>]*id="fotospiegel"[^>]*>[\s\S]*?<\/a>/i)?.[0]||"";
+assert.match(mirrorCard,/<img\b[^>]*fotospiegel-hero-lossless\.webp/i,"Approved mirror image missing from product card");checks++;
+assert.ok(existsSync(base+"assets/images/fotospiegel-hero-lossless.webp"),"Approved mirror asset missing");checks++;
 // Public pages use the APPROVED gold brand; protected admin retains its
 // independently reviewed legacy logo until a separate admin UI release.
 const goldLogo="/assets/fotopolis-goldmark.webp";
