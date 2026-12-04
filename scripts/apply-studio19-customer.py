@@ -86,9 +86,11 @@ for path in sorted(OUT.rglob("index.html")):
         page,n=re.subn(picker,'<input type="hidden" name="vorlage" value="">',page,count=1,flags=re.S)
         assert n==1, f"Design picker not found: {slug}"
         page,_=remove(r'<script\b[^>]*src="/(?:studio9-design|studio12-contact-transfer)\.js"[^>]*></script>',page)
-        # Keep the form schema and consent unchanged. Direct links never submit.
+        marker='name="fp_request_key" value="">'
+        assert page.count(marker)==1, slug
+        page=page.replace(marker,marker+'<input type="hidden" name="fp_request_source" value="'+("website" if slug=="kontakt" else "product")+'">',1)
+        # Keep the existing form name and consent unchanged. Direct links never submit.
         if slug=="kontakt":
-            page=page.replace(' value="Individuelles Fotolayout"',' value="Individuelles Fotolayout"')
             page=page.replace('<span>Individuelles Fotolayout</span>','<span>Gestaltungswünsche besprechen</span>')
             page=page.replace('</main>', '<div class="inner">'+channels()+'</div></main>',1)
         else:
@@ -123,6 +125,8 @@ contact.write_text(js,encoding="utf-8")
 product=OUT/"product-enquiry-v6.js"
 js=product.read_text(encoding="utf-8").replace('design:field("vorlage")?.value||""','design:""')
 js=js.replace('    "FOTODESIGN: "+(d.design||"Noch offen"),\n','').replace('    if(d.design)params.set("vorlage",d.design);\n','')
+assert 'payload.append("fp_request_key",studio14KeyField.value);' in js
+js=js.replace('payload.append("fp_request_key",studio14KeyField.value);','payload.append("fp_request_key",studio14KeyField.value);\n    payload.append("fp_request_source","product");',1)
 product.write_text(js,encoding="utf-8")
 
 # A new cache key invalidates the former public chooser on installed previews.
@@ -156,7 +160,7 @@ assert all(name in home for name in PRODUCTS.values())
 assert home.count('class="v4-product-card"')==3
 for slug in FORMS:
     html=(OUT/slug/"index.html").read_text(encoding="utf-8")
-    assert html.count('name="fp_request_key"')==1
+    assert html.count('name="fp_request_key"')==1 and html.count('name="fp_request_source"')==1
     assert html.count('name="vorlage"')==1 and 'name="vorlage" value=""' in html
     assert 'name="datenschutz_ok"' in html and 'data-fp19-whatsapp' in html
     assert 'data-studio9-design-picker' not in html
