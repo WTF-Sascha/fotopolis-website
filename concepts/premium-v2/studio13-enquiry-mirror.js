@@ -22,6 +22,13 @@
    const product=read("produkt");
    if(!keys.has(form))keys.set(form,submittedKey);
    if(keys.get(form)!==submittedKey){signal("needs-reconciliation");return false;}
+   const clip=(v,n)=>String(v||"").trim().slice(0,n);
+   const detail=clip(read("details")||read("notiz"),800);
+   const wishes=data.getAll("wunsch").map(v=>clip(v,100)).filter(Boolean).join(", ").slice(0,320);
+   const contactWay=read("kontaktweg")||(source==="product"?"E-Mail":"");
+   const metadata=[["Anlass",clip(read("anlass")==="Noch offen"&&source==="product"?"Sonstiger Anlass":read("anlass"),80)],
+     ["Tageszeit",clip(read("tageszeit"),40)],["Gäste",clip(read("gaeste"),10)],["Kontaktweg",clip(contactWay,80)],["Extras",wishes]]
+     .filter(([,v])=>v).map(([k,v])=>k+": "+v);
    const record={
     requestKey:keys.get(form),
     source:source==="product"?"product":"website",
@@ -30,7 +37,7 @@
     product:["Fotobox","Fotospiegel","Fotowohnwagen"].includes(product)?product:"Noch offen",
     eventDate:read("datum")||null,eventLocation:read("ort").slice(0,160),
     templateId:/^FP-0(?:[0-3][0-9]|4[0-4])$/.test(read("vorlage"))&&read("vorlage")!=="FP-000"?read("vorlage"):null,
-    notes:[read("notiz"),read("details")].filter(Boolean).join("\n").slice(0,1500),
+    notes:[detail,...metadata].filter(Boolean).join("\n").slice(0,1500),
     consentConfirmed:true,website:""
    };
    const body=JSON.stringify(record);
