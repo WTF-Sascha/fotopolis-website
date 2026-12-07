@@ -11,10 +11,10 @@ const validStages=new Set(["unbearbeitet","in_pruefung","freigegeben"]);
 const validStates=new Set(["neu","in_pruefung","angebot","abgeschlossen","abgesagt"]);
 const roleSet=new Set(["designer","editor","eventmanager","analyst"]);
 const capabilities={
- owner:{"analytics":["GET"],"inquiries":["GET","PATCH"],"cms":["GET","POST"],"media":["GET","POST","PATCH"],"designs":["GET","POST"],"roles":["GET","POST"],"audit":["GET"]},
- manager:{"analytics":["GET"],"inquiries":["GET","PATCH"],"cms":["GET","POST"],"media":["GET","POST","PATCH"],"designs":["GET","POST"],"audit":["GET"]},
+ owner:{"analytics":["GET"],"inquiries":["GET","PATCH"],"cms":["GET","POST"],"category-drafts":["GET","POST"],"media":["GET","POST","PATCH"],"designs":["GET","POST"],"roles":["GET","POST"],"audit":["GET"]},
+ manager:{"analytics":["GET"],"inquiries":["GET","PATCH"],"cms":["GET","POST"],"category-drafts":["GET","POST"],"media":["GET","POST","PATCH"],"designs":["GET","POST"],"audit":["GET"]},
  designer:{"media":["GET","POST","PATCH"],"designs":["GET","POST"]},
- editor:{"cms":["GET","POST"],"media":["GET"],"designs":["GET"]},
+ editor:{"cms":["GET","POST"],"category-drafts":["GET","POST"],"media":["GET"],"designs":["GET"]},
  eventmanager:{"inquiries":["GET","PATCH"]},
  analyst:{"analytics":["GET"]},
  viewer:{"analytics":["GET"]}
@@ -114,6 +114,43 @@ export default async function handler(req,context){
    await log(sql,auth.userId,"inquiry_status","inquiry",id);
    return response({saved:true,item:changed[0]},200);
   }
+  if(module==="category-drafts"){
+   if(id)return message("Not found",404);
+   if(req.method==="GET"){
+    const rows=await sql`SELECT id,category,body,media_id,version FROM fotopolis_studio13.category_drafts
+       ORDER BY category,updated_at DESC,id`;
+    return response({rows},200);
+   }
+   const b=await bodyJson(req,10000);
+   if(!b||!idPattern.test(b.id)||!["fotobox","fotospiegel","fotowohnwagen"].includes(b.category)||
+      typeof b.body!=="string"||b.body.length>1200||(!b.body.trim()&&!b.mediaId)||
+      (b.mediaId!==null&&!idPattern.test(b.mediaId))||!Number.isSafeInteger(b.version)||b.version<0||b.version>=2147483647)
+    return message("Kategorie, Text, Bild oder Revision ungültig");
+   // A client-generated ID makes retrying a create safe. Existing entries require the loaded revision.
+   const rows=await sql`WITH input AS (
+     SELECT ${b.id}::uuid AS id,${b.category}::text AS category,${b.body.trim()}::text AS body,
+            ${b.mediaId}::uuid AS media_id,${auth.userId}::uuid AS actor,${b.version}::int AS revision
+   ), valid AS (
+     SELECT * FROM input WHERE media_id IS NULL OR EXISTS (
+       SELECT 1 FROM fotopolis_studio13.media_assets m WHERE m.id=input.media_id AND m.state='privat' FOR SHARE)
+   ), added AS (
+     INSERT INTO fotopolis_studio13.category_drafts(id,category,body,media_id,updated_by)
+     SELECT id,category,body,media_id,actor FROM valid WHERE revision=0
+     ON CONFLICT (id) DO NOTHING RETURNING *
+   ), edited AS (
+     UPDATE fotopolis_studio13.category_drafts d SET body=v.body,media_id=v.media_id,
+       version=d.version+1,updated_by=v.actor,updated_at=now()
+     FROM valid v WHERE d.id=v.id AND d.category=v.category AND d.version=v.revision
+     RETURNING d.*
+   ), changed AS (
+     SELECT * FROM added UNION ALL SELECT * FROM edited
+   ), audited AS (
+     INSERT INTO fotopolis_studio13.audit_events(user_id,action,target_type,target_id)
+     SELECT updated_by,'category_draft','content',id::text FROM changed
+   ) SELECT id,category,body,media_id,version FROM changed`;
+   if(!rows.length)return message("Stand oder Bild hat sich geändert. Bitte Liste neu laden.",409);
+   return response({item:rows[0]},b.version===0?201:200);
+  }
   if(module==="cms"){
    if(id)return message("Not found",404);
    if(req.method==="GET"){
@@ -146,7 +183,7 @@ export default async function handler(req,context){
     await log(sql,auth.userId,"cms_preview_publish","content",b.key);
     return response({saved:true,item:rows[0],previewOnly:true},200);
    }
-   if(!mayPublishCms(role)||!Number.isInteger(b.version)||b.version<0)return message("Rücksetzung nicht erlaubt",403);
+   if(!mayPublishCms(role)||!Number.isInteger(b.version)||b.version<0||b.version>=2147483647)return message("Rücksetzung nicht erlaubt",403);
    const history=await sql`SELECT published_text FROM fotopolis_studio13.cms_history
       WHERE content_key=${b.key} AND version=${b.version} ORDER BY id DESC LIMIT 1`;
    if(!history.length)return message("Version nicht gefunden",404);

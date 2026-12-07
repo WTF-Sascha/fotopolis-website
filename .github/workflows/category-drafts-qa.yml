@@ -1,0 +1,21 @@
+name: Category draft editor
+on:
+  pull_request:
+    paths:
+      - concepts/premium-v2/admin/dashboard/command-center-app.js
+      - netlify/functions/fotopolis-studio13-admin.mjs
+      - scripts/category-drafts-browser-qa.cjs
+      - .github/workflows/category-drafts-qa.yml
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/category-drafts-browser-qa.cjs

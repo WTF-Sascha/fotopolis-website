@@ -18,6 +18,7 @@ function field(parent,title,tag="input",props={}){
  box.append(el("span",title));
  const control=document.createElement(tag);
  Object.assign(control,props);
+ control.setAttribute("aria-label",title);
  box.append(control);parent.append(box);return control;
 }
 function select(parent,title,options,value){
@@ -174,6 +175,68 @@ export function setupCommandCenter({getToken,role}){
   });
   await refresh();
  }
+ async function categoryDrafts(){
+  const root=document.querySelector("#cms");
+  if(!root)return;
+  const section=el("section",null,"cc-live");
+  section.append(el("h3","Bilder und Texte nach Kategorie"));
+  const status=el("p","Kategorieentwürfe werden geladen …","cc-result");
+  status.setAttribute("role","status");section.append(status);
+  const form=el("fieldset",null,"cc-editor");section.append(form);root.append(section);
+  const category=select(form,"Kategorie",[["fotobox","Fotobox"],["fotospiegel","Foto-Spiegel"],["fotowohnwagen","Foto-Wohnwagen"]]);
+  const entry=select(form,"Eintrag",[]);
+  const body=field(form,"Text","textarea",{rows:4,maxLength:1200});
+  const media=select(form,"Bild aus der Mediathek",[]);
+  form.append(el("small","Neue Bilder kannst du unter Medien hochladen. Kategorieeinträge bleiben private Entwürfe."));
+  const actions=el("div",null,"cc-controls");form.append(actions);
+  let rows=[],assets=[],draftId,revision=0;
+  function showEntry(){
+   const row=rows.find(item=>item.id===entry.value);
+   draftId=row?.id||crypto.randomUUID();revision=row?.version||0;
+   body.value=row?.body||"";
+   media.replaceChildren(new Option("Ohne Bild",""));
+   for(const asset of assets){
+    if(asset.state==="privat"||asset.id===row?.media_id){
+     const label=asset.filename+" · "+asset.alt_text+(asset.state==="privat"?"":" (archiviert – bitte ersetzen)");
+     media.add(new Option(label,asset.id));
+    }
+   }
+   media.value=row?.media_id||"";
+  }
+  function showCategory(selected=""){
+   entry.replaceChildren(new Option("Neuen Eintrag anlegen",""));
+   for(const row of rows.filter(item=>item.category===category.value)){
+    const asset=assets.find(item=>item.id===row.media_id);
+    entry.add(new Option(row.body.slice(0,70)||asset?.filename||"Bildeintrag",row.id));
+   }
+   entry.value=selected;showEntry();
+  }
+  async function reload(){
+   form.disabled=true;
+   try{
+    const [content,library]=await Promise.all([request("category-drafts"),request("media")]);
+    rows=content.rows;assets=library.rows;
+    showCategory(entry.value);status.textContent="Kategorieentwürfe geladen.";
+    save.disabled=false;
+   }catch(error){save.disabled=true;status.textContent=error.message;}
+   finally{form.disabled=false;}
+  }
+  const save=button(actions,"Kategorieentwurf speichern",async()=>{
+   if(!body.value.trim()&&!media.value)throw Error("Bitte einen Text eingeben oder ein Bild wählen.");
+   form.disabled=true;
+   try{
+    const {item}=await request("category-drafts",{method:"POST",body:{
+     id:draftId,category:category.value,version:revision,body:body.value,mediaId:media.value||null
+    }});
+    rows=[item,...rows.filter(row=>row.id!==item.id)];
+    showCategory(item.id);status.textContent="Entwurf gespeichert · Revision "+item.version;
+   }finally{form.disabled=false;}
+  });
+  button(actions,"Einträge und Medien neu laden",reload);
+  category.addEventListener("change",()=>showCategory());
+  entry.addEventListener("change",showEntry);
+  await reload();
+ }
  async function designs(){
   const p=panel("designs");if(!p)return;
   const area=el("div",null,"cc-editor");
@@ -304,7 +367,7 @@ export function setupCommandCenter({getToken,role}){
   button(actions,"Studio-Audit anzeigen",loadAudit);
  }
  // Each module fails independently – calendar and existing admin tools keep working.
- for(const fn of [analytics,inquiries,cms,designs,media,roles]){
+ for(const fn of [analytics,inquiries,cms,categoryDrafts,designs,media,roles]){
   Promise.resolve().then(fn).catch(()=>{});
  }
 }
