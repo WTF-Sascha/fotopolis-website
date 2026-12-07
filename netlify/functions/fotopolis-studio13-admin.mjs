@@ -117,11 +117,35 @@ export default async function handler(req,context){
   if(module==="category-drafts"){
    if(id)return message("Not found",404);
    if(req.method==="GET"){
-    const rows=await sql`SELECT id,category,body,media_id,version FROM fotopolis_studio13.category_drafts
+    const rows=await sql`SELECT id,category,body,media_id,version,preview_version FROM fotopolis_studio13.category_drafts
        ORDER BY category,updated_at DESC,id`;
     return response({rows},200);
    }
    const b=await bodyJson(req,10000);
+   if(b?.action==="publish"||b?.action==="withdraw"){
+    if(context?.deploy?.context!=="deploy-preview"||!mayPublishCms(role))return message("Nur in der Deploy-Preview verfügbar",403);
+    if(!idPattern.test(b.id)||!Number.isInteger(b.version)||b.version<1||
+       (b.previewVersion!==null&&(!Number.isInteger(b.previewVersion)||b.previewVersion<1)))
+      return message("Ungültige Revision");
+    const publish=b.action==="publish";
+    const rows=await sql`WITH changed AS (
+      UPDATE fotopolis_studio13.category_drafts d SET
+        preview_version=CASE WHEN ${publish} THEN version END,
+        preview_body=CASE WHEN ${publish} THEN body END,
+        preview_media_id=CASE WHEN ${publish} THEN media_id END
+      WHERE d.id=${b.id}::uuid AND version=${b.version}
+        AND preview_version IS NOT DISTINCT FROM ${b.previewVersion}::int
+        AND (NOT ${publish} OR media_id IS NULL OR EXISTS (
+          SELECT 1 FROM fotopolis_studio13.media_assets m WHERE m.id=d.media_id AND m.state='privat' FOR SHARE))
+      RETURNING id,category,body,media_id,version,preview_version
+    ), audited AS (
+      INSERT INTO fotopolis_studio13.audit_events(user_id,action,target_type,target_id)
+      SELECT ${auth.userId}::uuid,${publish?"category_preview_publish":"category_preview_withdraw"},'content',id::text FROM changed
+    ) SELECT * FROM changed`;
+    if(!rows.length)return message("Stand oder Bild hat sich geändert. Bitte Liste neu laden.",409);
+    return response({item:rows[0]},200);
+   }
+   if(b?.action!==undefined)return message("Unbekannte Aktion");
    if(!b||!idPattern.test(b.id)||!["fotobox","fotospiegel","fotowohnwagen"].includes(b.category)||
       typeof b.body!=="string"||b.body.length>1200||(!b.body.trim()&&!b.mediaId)||
       (b.mediaId!==null&&!idPattern.test(b.mediaId))||!Number.isSafeInteger(b.version)||b.version<0||b.version>=2147483647)
@@ -147,7 +171,7 @@ export default async function handler(req,context){
    ), audited AS (
      INSERT INTO fotopolis_studio13.audit_events(user_id,action,target_type,target_id)
      SELECT updated_by,'category_draft','content',id::text FROM changed
-   ) SELECT id,category,body,media_id,version FROM changed`;
+   ) SELECT id,category,body,media_id,version,preview_version FROM changed`;
    if(!rows.length)return message("Stand oder Bild hat sich geändert. Bitte Liste neu laden.",409);
    return response({item:rows[0]},b.version===0?201:200);
   }
