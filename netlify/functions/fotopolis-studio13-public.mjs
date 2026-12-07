@@ -47,6 +47,33 @@ async function jsonBody(req,max){
 export default async function handler(req,context){
  const uri=new URL(req.url),path=uri.pathname;
  if(!validDevDeploy(req,context))return response({error:"Not found"},404);
+ const categoriesPath="/api/fotopolis/studio13/category-preview";
+ if(path===categoriesPath){
+   if(context?.deploy?.context!=="deploy-preview")return response({error:"Not found"},404);
+   if(req.method!=="GET")return response({error:"Method not allowed"},405);
+   const category=uri.searchParams.get("category"),entry=uri.searchParams.get("image");
+   if(!["fotobox","fotospiegel","fotowohnwagen"].includes(category)||(entry!==null&&!uuid.test(entry)))
+     return response({error:"Ungültige Kategorie oder Bildreferenz"},400);
+   const connection=devDatabaseConnection("FOTOPOLIS_STUDIO13_DEV_DB_URL",context);
+   if(!connection)return response({error:"Vorschau nicht verfügbar"},503);
+   try{
+     const sql=neon(connection);
+     if(entry!==null){
+       const rows=await sql`SELECT m.mime_type,encode(m.image_data,'base64') AS encoded
+         FROM fotopolis_studio13.category_drafts d JOIN fotopolis_studio13.media_assets m ON m.id=d.preview_media_id
+         WHERE d.id=${entry}::uuid AND d.category=${category} AND d.preview_version IS NOT NULL AND m.state='privat'`;
+       if(!rows.length)return response({error:"Not found"},404);
+       return new Response(Buffer.from(rows[0].encoded,"base64"),{headers:{
+         "Content-Type":rows[0].mime_type,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+     }
+     const rows=await sql`SELECT d.id,d.preview_body AS body,m.alt_text
+       FROM fotopolis_studio13.category_drafts d LEFT JOIN fotopolis_studio13.media_assets m
+         ON m.id=d.preview_media_id AND m.state='privat'
+       WHERE d.category=${category} AND d.preview_version IS NOT NULL AND (d.preview_body<>'' OR m.id IS NOT NULL)
+       ORDER BY d.id`;
+     return response({rows},200);
+   }catch{return response({error:"Vorschau nicht verfügbar"},503);}
+ }
  if(!["/api/fotopolis/studio13/enquiry","/api/fotopolis/studio13/metric","/api/fotopolis/studio13/content"].includes(path))
    return response({error:"Not found"},404);
  if((path.endsWith("/content")?req.method!=="GET":req.method!=="POST"))
@@ -100,4 +127,4 @@ export default async function handler(req,context){
    return response({error:"Dienst aktuell nicht erreichbar"},503);
  }
 }
-export const config={path:["/api/fotopolis/studio13/enquiry","/api/fotopolis/studio13/metric","/api/fotopolis/studio13/content"],method:["GET","POST"]};
+export const config={path:["/api/fotopolis/studio13/category-preview","/api/fotopolis/studio13/enquiry","/api/fotopolis/studio13/metric","/api/fotopolis/studio13/content"],method:["GET","POST"]};

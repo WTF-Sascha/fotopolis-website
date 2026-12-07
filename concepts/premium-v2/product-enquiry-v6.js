@@ -215,3 +215,36 @@ document.addEventListener("DOMContentLoaded", () => {
   setStep(1);
   update();
 });
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const match=location.pathname.match(/^\/(fotobox|fotospiegel|fotowohnwagen)\/?$/);
+  if(!match||!/^deploy-preview-[1-9][0-9]*--fotopolis-preview\.netlify\.app$/i.test(location.hostname))return;
+  const main=document.querySelector("main");
+  if(!main)return;
+  const endpoint="/api/fotopolis/studio13/category-preview?category="+match[1];
+  try{
+    const result=await fetch(endpoint,{cache:"no-store"});
+    if(!result.ok)return;
+    const {rows}=await result.json();
+    if(!rows.length)return;
+    const section=document.createElement("section");
+    const title=document.createElement("h2");
+    title.textContent="Weitere Einblicke";section.append(title);
+    for(const row of rows){
+      const entry=document.createElement("figure");
+      if(row.alt_text!=null){
+        const image=document.createElement("img");
+        image.loading="lazy";image.alt=row.alt_text;
+        image.style.maxWidth="100%";image.style.height="auto";
+        image.src=endpoint+"&image="+encodeURIComponent(row.id);entry.append(image);
+      }
+      if(row.body){
+        const caption=document.createElement("figcaption");
+        caption.textContent=row.body;caption.style.whiteSpace="pre-line";entry.append(caption);
+      }
+      section.append(entry);
+    }
+    const enquiry=main.querySelector("[data-product-request-section]");
+    if(enquiry)enquiry.before(section);else main.append(section);
+  }catch{ /* The product page remains usable if the preview service is unavailable. */ }
+});

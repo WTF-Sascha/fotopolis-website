@@ -5,6 +5,10 @@ on:
       - concepts/premium-v2/admin/dashboard/command-center-app.js
       - netlify/functions/fotopolis-studio13-admin.mjs
       - scripts/category-drafts-browser-qa.cjs
+      - scripts/category-preview-db-qa.mjs
+      - migrations/studio19-*-category-*.sql
+      - netlify/functions/fotopolis-studio13-public.mjs
+      - concepts/premium-v2/product-enquiry-v6.js
       - .github/workflows/category-drafts-qa.yml
 jobs:
   editor:
@@ -16,6 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm install --no-audit --no-fund --no-save playwright@1.56.1
+      - run: npm install --no-audit --no-fund --no-save playwright@1.56.1 @electric-sql/pglite@0.3.15
+      - run: node --experimental-test-module-mocks --test scripts/category-preview-db-qa.mjs
       - run: npx playwright install --with-deps chromium
       - run: node scripts/category-drafts-browser-qa.cjs
