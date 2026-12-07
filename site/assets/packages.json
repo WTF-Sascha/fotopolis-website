@@ -1,0 +1,88 @@
+{
+  "products": [
+    {
+      "name": "Fotobox",
+      "prices": [
+        229,
+        329,
+        449
+      ],
+      "prints": [
+        0,
+        300,
+        700
+      ]
+    },
+    {
+      "name": "Fotospiegel",
+      "prices": [
+        349,
+        449,
+        599
+      ],
+      "prints": [
+        0,
+        350,
+        700
+      ]
+    },
+    {
+      "name": "Foto-Wohnwagen",
+      "prices": [
+        449,
+        599,
+        749
+      ],
+      "prints": [
+        0,
+        350,
+        700
+      ]
+    }
+  ],
+  "tiers": [
+    "Essential",
+    "Signature",
+    "Exclusive"
+  ],
+  "extras": [
+    [
+      "Premium-Gästebuch",
+      39
+    ],
+    [
+      "USB-Stick",
+      19
+    ],
+    [
+      "Individuelles Fotolayout",
+      29
+    ],
+    [
+      "Personalisierter Startbildschirm",
+      39
+    ],
+    [
+      "200 zusätzliche Sofortdrucke",
+      49
+    ]
+  ],
+  "events": [
+    [
+      "Wedding Experience",
+      549
+    ],
+    [
+      "Birthday Experience",
+      399
+    ],
+    [
+      "Corporate Experience",
+      799
+    ],
+    [
+      "Outdoor Experience",
+      699
+    ]
+  ]
+}
