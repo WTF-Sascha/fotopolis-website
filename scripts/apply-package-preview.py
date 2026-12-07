@@ -48,7 +48,9 @@ for path in (target,alias):
     assert result.count('class="fp-event-card"')==4
     assert result.count('data-product=')==9
     assert all(f'id="{i}"' in result for i in ['quote-package','breakdown','total','quote-email'])
-    assert all((out/'assets/images'/image).is_file() for image in ['fotobox-event-800.webp','fotospiegel-hero-lossless.webp','fotowohnwagen-gartenparty-760.webp'])
+    # Verify the actual image URLs after Studio 18's approved CI21 renaming.
+    for image in re.findall(r'<img\b[^>]+src="(/assets/images/[^"]+)"', section):
+        assert (out/image.lstrip('/')).is_file(), f"Missing branded package image: {image}"
     assert 'data-package-planner' not in result and 'Preis &amp; Verfügbarkeit: auf Anfrage' not in result
 assert 'href="/pakete/' in (out/'index.html').read_text(encoding='utf-8')
 print('PACKAGE PREVIEW OUTPUT QA PASS: /pakete/ and /leistungen/ — 9 packages, 20 extras, 4 events')
