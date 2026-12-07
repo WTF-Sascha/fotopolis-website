@@ -11,7 +11,10 @@
         0,
         300,
         700
-      ]
+      ],
+      "slug": "fotobox",
+      "travelCents": 160,
+      "extraDay": 99
     },
     {
       "name": "Fotospiegel",
@@ -24,7 +27,10 @@
         0,
         350,
         700
-      ]
+      ],
+      "slug": "fotospiegel",
+      "travelCents": 160,
+      "extraDay": 149
     },
     {
       "name": "Foto-Wohnwagen",
@@ -37,7 +43,10 @@
         0,
         350,
         700
-      ]
+      ],
+      "slug": "fotowohnwagen",
+      "travelCents": 240,
+      "extraDay": 199
     }
   ],
   "tiers": [
@@ -113,6 +122,18 @@
     [
       "Online-Galerie +90 Tage",
       19
+    ],
+    [
+      "Upgrade von 700 Drucken auf Druckflatrate",
+      99
+    ],
+    [
+      "Corporate Branding",
+      99
+    ],
+    [
+      "Komplettes Corporate Eventdesign",
+      199
     ]
   ],
   "events": [
@@ -131,6 +152,37 @@
     [
       "Outdoor Experience",
       699
+    ]
+  ],
+  "attendance": 49,
+  "includedKm": 25,
+  "galleryDays": [
+    30,
+    60,
+    90
+  ],
+  "eventDetails": [
+    "Foto-Spiegel Signature · Gästebuch · personalisierter Startbildschirm · VIP-Komplettausstattung",
+    "Fotobox Signature · 200 zusätzliche Sofortdrucke · personalisierter Startbildschirm",
+    "Foto-Spiegel Exclusive · Corporate Branding · 3 Stunden Betreuung",
+    "Foto-Wohnwagen Signature · 350 zusätzliche Sofortdrucke · Gästebuch"
+  ],
+  "fromExtras": [
+    18,
+    19
+  ],
+  "discounts": [
+    [
+      "Mehrere Systeme",
+      "10 % auf das günstigere Paket"
+    ],
+    [
+      "Montag bis Donnerstag",
+      "10 % optional"
+    ],
+    [
+      "Wiederkehrende Kunden",
+      "5 % optional"
     ]
   ]
 }
