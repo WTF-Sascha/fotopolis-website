@@ -18,6 +18,7 @@ function field(parent,title,tag="input",props={}){
  box.append(el("span",title));
  const control=document.createElement(tag);
  Object.assign(control,props);
+ control.setAttribute("aria-label",title);
  box.append(control);parent.append(box);return control;
 }
 function select(parent,title,options,value){
