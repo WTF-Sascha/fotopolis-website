@@ -1,0 +1,188 @@
+{
+  "products": [
+    {
+      "name": "Fotobox",
+      "prices": [
+        229,
+        329,
+        449
+      ],
+      "prints": [
+        0,
+        300,
+        700
+      ],
+      "slug": "fotobox",
+      "travelCents": 160,
+      "extraDay": 99
+    },
+    {
+      "name": "Fotospiegel",
+      "prices": [
+        349,
+        449,
+        599
+      ],
+      "prints": [
+        0,
+        350,
+        700
+      ],
+      "slug": "fotospiegel",
+      "travelCents": 160,
+      "extraDay": 149
+    },
+    {
+      "name": "Foto-Wohnwagen",
+      "prices": [
+        449,
+        599,
+        749
+      ],
+      "prints": [
+        0,
+        350,
+        700
+      ],
+      "slug": "fotowohnwagen",
+      "travelCents": 240,
+      "extraDay": 199
+    }
+  ],
+  "tiers": [
+    "Essential",
+    "Signature",
+    "Exclusive"
+  ],
+  "extras": [
+    [
+      "Premium-Gästebuch",
+      39
+    ],
+    [
+      "USB-Stick",
+      19
+    ],
+    [
+      "Individuelles Fotolayout",
+      29
+    ],
+    [
+      "Personalisierter Startbildschirm",
+      39
+    ],
+    [
+      "200 zusätzliche Sofortdrucke",
+      49
+    ],
+    [
+      "100 zusätzliche Sofortdrucke",
+      29
+    ],
+    [
+      "350 zusätzliche Sofortdrucke",
+      79
+    ],
+    [
+      "Zusätzliches individuelles Fotolayout",
+      19
+    ],
+    [
+      "Individuell animierter Startbildschirm",
+      79
+    ],
+    [
+      "Fotoaccessoire-Set",
+      19
+    ],
+    [
+      "Premium-Fotoaccessoires",
+      39
+    ],
+    [
+      "Standard-Fotohintergrund",
+      39
+    ],
+    [
+      "Premium-Fotohintergrund",
+      69
+    ],
+    [
+      "Roter Teppich",
+      39
+    ],
+    [
+      "VIP-Absperrung",
+      49
+    ],
+    [
+      "VIP-Komplettausstattung",
+      79
+    ],
+    [
+      "Online-Galerie +90 Tage",
+      19
+    ],
+    [
+      "Upgrade von 700 Drucken auf Druckflatrate",
+      99
+    ],
+    [
+      "Corporate Branding",
+      99
+    ],
+    [
+      "Komplettes Corporate Eventdesign",
+      199
+    ]
+  ],
+  "events": [
+    [
+      "Wedding Experience",
+      549
+    ],
+    [
+      "Birthday Experience",
+      399
+    ],
+    [
+      "Corporate Experience",
+      799
+    ],
+    [
+      "Outdoor Experience",
+      699
+    ]
+  ],
+  "attendance": 49,
+  "includedKm": 25,
+  "galleryDays": [
+    30,
+    60,
+    90
+  ],
+  "eventDetails": [
+    "Foto-Spiegel Signature · Gästebuch · personalisierter Startbildschirm · VIP-Komplettausstattung",
+    "Fotobox Signature · 200 zusätzliche Sofortdrucke · personalisierter Startbildschirm",
+    "Foto-Spiegel Exclusive · Corporate Branding · 3 Stunden Betreuung",
+    "Foto-Wohnwagen Signature · 350 zusätzliche Sofortdrucke · Gästebuch"
+  ],
+  "fromExtras": [
+    18,
+    19
+  ],
+  "discounts": [
+    [
+      "Mehrere Systeme",
+      "10 % auf das günstigere Paket"
+    ],
+    [
+      "Montag bis Donnerstag",
+      "10 % optional"
+    ],
+    [
+      "Wiederkehrende Kunden",
+      "5 % optional"
+    ]
+  ]
+}
