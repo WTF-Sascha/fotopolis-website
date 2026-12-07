@@ -187,8 +187,12 @@ export function setupCommandCenter({getToken,role}){
   const entry=select(form,"Eintrag",[]);
   const body=field(form,"Text","textarea",{rows:4,maxLength:1200});
   const media=select(form,"Bild aus der Mediathek",[]);
-  form.append(el("small","Neue Bilder kannst du unter Medien hochladen. Kategorieeinträge bleiben private Entwürfe."));
+  form.append(el("small","Neue Bilder kannst du unter Medien hochladen. Speichere zuerst den Entwurf. Die Vorschau zeigt die zuletzt freigegebene Revision."));
   const actions=el("div",null,"cc-controls");form.append(actions);
+  const previewInfo=el("small");
+  const productPage=el("a","Produktvorschau öffnen");
+  productPage.target="_blank";productPage.rel="noopener";
+  form.append(previewInfo,productPage);
   let rows=[],assets=[],draftId,revision=0;
   function showEntry(){
    const row=rows.find(item=>item.id===entry.value);
@@ -202,6 +206,10 @@ export function setupCommandCenter({getToken,role}){
     }
    }
    media.value=row?.media_id||"";
+   productPage.href="/"+category.value+"/";
+   previewInfo.textContent=row?.preview_version?"In der Vorschau: Revision "+row.preview_version:"Keine Vorschaufreigabe.";
+   publish.hidden=!row||row.preview_version===row.version;
+   withdraw.hidden=!row?.preview_version;
   }
   function showCategory(selected=""){
    entry.replaceChildren(new Option("Neuen Eintrag anlegen",""));
@@ -232,6 +240,23 @@ export function setupCommandCenter({getToken,role}){
     showCategory(item.id);status.textContent="Entwurf gespeichert · Revision "+item.version;
    }finally{form.disabled=false;}
   });
+  async function changePreview(action){
+   const row=rows.find(item=>item.id===entry.value);
+   if(!row||row.body!==body.value.trim()||(row.media_id||"")!==media.value)
+     throw Error("Bitte zuerst den aktuellen Entwurf speichern.");
+   form.disabled=true;
+   try{
+    const {item}=await request("category-drafts",{method:"POST",body:{
+     action,id:row.id,version:row.version,previewVersion:row.preview_version??null
+    }});
+    rows=rows.map(old=>old.id===item.id?item:old);
+    showCategory(item.id);
+    status.textContent=action==="publish"?"Für die Produktvorschau freigegeben.":"Aus der Produktvorschau entfernt.";
+   }finally{form.disabled=false;}
+  }
+  const publish=button(actions,"Für Vorschau freigeben",()=>changePreview("publish"));
+  const withdraw=button(actions,"Freigabe zurücknehmen",()=>changePreview("withdraw"));
+  publish.hidden=true;withdraw.hidden=true;
   button(actions,"Einträge und Medien neu laden",reload);
   category.addEventListener("change",()=>showCategory());
   entry.addEventListener("change",showEntry);
